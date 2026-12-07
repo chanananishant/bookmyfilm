@@ -15,12 +15,11 @@ services:
       - "8000"
 
   nginx:
-    image: nginx:latest
-    platform: linux/arm64
+    image: nginx:1.31.10
     container_name: nginx
     restart: always
     ports:
-      - "8080:8080"
+      - "8082:8080"
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media

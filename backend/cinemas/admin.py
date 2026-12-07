@@ -3,7 +3,13 @@ from import_export.admin import ImportExportModelAdmin
 from django import forms
 
 from .models import Movie, Theater, Format, Screen, Showtime, Person, MovieCast, MovieTheater
-from .resources import  ShowtimeResource, TheaterResource, ScreenResource, MovieTheaterResource
+from .resources import (
+    MovieResource,
+    MovieTheaterResource,
+    ScreenResource,
+    ShowtimeResource,
+    TheaterResource,
+)
 
 # Register your models here.
 
@@ -46,6 +52,7 @@ class MovieAdmin(ImportExportModelAdmin):
     search_fields = ('title',)
     inlines = [ShowtimeInline, MovieTheaterInline]
     autocomplete_fields = ('cast', 'directors', 'writers')
+    resource_class = MovieResource
 
 
 @admin.register(MovieTheater)

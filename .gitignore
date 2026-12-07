@@ -5,3 +5,6 @@ bookmyfilm_node_modules.tar.gz
 bookmyfilm_postgres_data.tar.gz
 dump.sql
 venv/
+
+__pycache__/
+*.py[cod]

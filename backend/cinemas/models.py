@@ -20,11 +20,11 @@ class Theater(models.Model):
 class Movie(models.Model):
     title = models.CharField(max_length=255)
     slug = models.SlugField(unique=True, blank=True)
-    rating = models.DecimalField(max_digits=3, decimal_places=1)
+    rating = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
     synopsis = models.TextField(blank=True)
     duration = models.IntegerField(help_text="Minutes")
     genres=models.CharField(max_length=100, blank=True)
-    age_group=models.CharField(max_length=2, blank=True)
+    age_group=models.CharField(max_length=20, blank=True)
     # 🎭 Many actors
     cast = models.ManyToManyField(Person, related_name='acted_movies', blank=True)
 
@@ -43,8 +43,8 @@ class Movie(models.Model):
 
     # 📅 Release date
     release_date = models.DateField(null=True, blank=True)
-    poster_url=models.URLField(blank=True)
-    trailer_url = models.URLField(blank=True)
+    poster_url = models.URLField(max_length=500, blank=True)
+    trailer_url = models.URLField(max_length=500, blank=True)
 
     def generate_unique_slug(self):
         slug = slugify(self.title)

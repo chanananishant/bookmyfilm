@@ -31,9 +31,9 @@ DEBUG = True
 ALLOWED_HOSTS = ['localhost', 'bookmyfilm.de', '127.0.0.1']
 
 CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:8080",
-    "http://127.0.0.1:8080",
-    'http://bookmyfilm.de:8080'
+    "http://localhost:8082",
+    "http://127.0.0.1:8082",
+    'http://bookmyfilm.de:8082'
 ]
 
 CORS_ALLOWED_ORIGINS = [

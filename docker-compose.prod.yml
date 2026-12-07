@@ -1,6 +1,9 @@
 services:
   backend:
-    command: gunicorn --bind 0.0.0.0:8000 bookmyfilm.wsgi:application
+    command:
+      - sh
+      - -c
+      - python manage.py collectstatic --noinput && exec gunicorn --bind 0.0.0.0:8000 bookmyfilm.wsgi:application
 
   frontend:
     container_name: frontend

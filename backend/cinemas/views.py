@@ -1,12 +1,10 @@
 from django.db.models import Q
 from django.http import JsonResponse
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import date
 from django.utils import timezone
 
 from .models import Movie, Showtime
-
-WINDOW_DAYS = 5
 
 # UI uses English names; DB may store German spellings (e.g. München).
 _CITY_ALIASES = {
@@ -36,15 +34,6 @@ def _city_q(city_param, prefix):
     return q
 
 
-def _show_start_datetime(showtime):
-    """Combine show date + start time in the active timezone for comparison with now."""
-    tz = timezone.get_current_timezone()
-    naive = datetime.combine(showtime.date, showtime.start_time)
-    if timezone.is_naive(naive):
-        return timezone.make_aware(naive, tz)
-    return naive
-
-
 def _parse_date_param(value):
     if not value or not str(value).strip():
         return None
@@ -54,20 +43,15 @@ def _parse_date_param(value):
         return None
 
 
-def _window_bounds():
-    today = timezone.localdate()
-    last_day = today + timedelta(days=WINDOW_DAYS - 1)
-    return today, last_day
-
-
 def movie_list(request):
     city = (request.GET.get("city") or "").strip()
 
     if city:
         cq = _city_q(city, prefix="theaters")
+        showtime_cq = _city_q(city, prefix="showtime__theater")
 
-        if cq is not None:
-            movies = Movie.objects.filter(cq).distinct().order_by("title")
+        if cq is not None and showtime_cq is not None:
+            movies = Movie.objects.filter(cq | showtime_cq).distinct().order_by("title")
         else:
             movies = Movie.objects.none()
     else:
@@ -81,6 +65,7 @@ def movie_list(request):
             "title": m.title,
             "poster_url": m.poster_url,
             "rating": float(m.rating) if m.rating else None,
+            "age_group": m.age_group,
             "genres": m.genres or "",
             "release_date": m.release_date,
         })
@@ -95,16 +80,6 @@ def movie_detail(request, movie_title):
     movie = Movie.objects.get(slug=movie_title)
 
     today = timezone.localdate()
-    release_date = movie.release_date
-
-    if release_date and release_date > today:
-        start_date = release_date
-    else:
-        start_date = today
-        
-    last_date = start_date + timedelta(days=WINDOW_DAYS - 1)
-
-    now = timezone.now()
 
     showtimes = Showtime.objects.filter(movie=movie).select_related(
         "theater", "screen"
@@ -112,7 +87,7 @@ def movie_detail(request, movie_title):
         "date", "start_time", "theater__name"
     )
 
-    showtimes = showtimes.filter(date__gte=start_date, date__lte=last_date)
+    showtimes = showtimes.filter(date__gte=today)
     cq = _city_q(city, prefix="theater")
     if cq is not None:
         showtimes = showtimes.filter(cq)
@@ -122,9 +97,6 @@ def movie_detail(request, movie_title):
     grouped_by_date = defaultdict(lambda: defaultdict(list))
 
     for s in showtimes:
-        if _show_start_datetime(s) < now:
-            continue
-
         theater_key = f"{s.theater.name} ({s.theater.city})"
         date_key = s.date.isoformat()
 

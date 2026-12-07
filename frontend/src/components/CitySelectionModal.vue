@@ -10,31 +10,6 @@ const isDarkMode = computed(() => theme?.isDarkMode?.value ?? false)
 
 const mainCities = [
   { key: 'munich', name: 'München', aliases: ['Munich', 'München', 'Muenchen'] },
-  { key: 'hamburg', name: 'Hamburg', aliases: ['Hamburg', 'Hamburg-Dammtor', 'Hamburg-Harburg', 'Hamburg-Wandsbek', 'HOLI Hamburg'] },
-  { key: 'frankfurt', name: 'Frankfurt', aliases: ['Frankfurt', 'Frankfurt am Main'] },
-  { key: 'berlin', name: 'Berlin', aliases: ['Berlin', 'berlin'] },
-  { key: 'dusseldorf', name: 'Düsseldorf', aliases: ['Düsseldorf', 'Duesseldorf', 'Dusseldorf'] },
-]
-
-const otherCities = [
-  { key: 'augsburg', name: 'Augsburg', aliases: ['Augsburg', 'ausgburg'] },
-  { key: 'bielefeld', name: 'Bielefeld', aliases: ['Bielefeld', 'bielefeld'] },
-  { key: 'bremen', name: 'Bremen', aliases: ['Bremen', 'bremen'] },
-  { key: 'dresden', name: 'Dresden', aliases: ['Dresden', 'dresden'] },
-  { key: 'essen', name: 'Essen', aliases: ['Essen', 'essen'] },
-  { key: 'freiburg', name: 'Freiburg', aliases: ['Freiburg', 'freiburg'] },
-  { key: 'goettingen', name: 'Göttingen', aliases: ['Göttingen', 'goettingen'] },
-  { key: 'halle', name: 'Halle', aliases: ['Halle', 'halle'] },
-
-  { key: 'stuttgart', name: 'Stuttgart', aliases: ['Stuttgart', 'stuttgart'] },
-  { key: 'bonn', name: 'Bonn', aliases: ['Bonn', 'bonn'] },
-  { key: 'cologne', name: 'Cologne', aliases: ['Köln', 'Cologne', 'Koeln', 'köln', 'koeln'] },
-  { key: 'leipzig', name: 'Leipzig', aliases: ['Leipzig', 'leipzig'] },
-
-  { key: 'hannover', name: 'Hannover', aliases: ['Hannover', 'hannover'] },
-  { key: 'nuremberg', name: 'Nuremberg', aliases: ['Nürnberg', 'Nuremberg', 'Nuernberg', 'nürnberg', 'nuernberg'] },
-  { key: 'dortmund', name: 'Dortmund', aliases: ['Dortmund', 'dortmund'] },
-  
 ]
 
 function selectCity(cityName) {
@@ -95,7 +70,7 @@ onMounted(() => {
         ]">
           Hauptstädte
         </h3>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+        <div class="grid grid-cols-1 gap-3">
           <button
             v-for="city in mainCities"
             :key="city.key"
@@ -123,31 +98,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Other Cities -->
-      <div class="px-6 pb-6">
-        <h3 :class="[
-          'text-xs font-semibold uppercase tracking-wider mb-4',
-          isDarkMode ? 'text-slate-500' : 'text-slate-600'
-        ]">
-          Weitere Städte
-        </h3>
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="city in otherCities"
-            :key="city.key"
-            @click="selectCity(city.name)"
-            :class="[
-              'px-4 py-2 rounded-full border text-sm transition-all duration-200',
-              isDarkMode
-                ? 'border-slate-600 bg-slate-800/50 text-slate-300 hover:border-amber-500 hover:text-amber-400 hover:bg-slate-700/50'
-                : 'border-slate-300 bg-slate-100/50 text-slate-700 hover:border-amber-500 hover:text-amber-600 hover:bg-slate-200/50'
-            ]"
-          >
-            {{ city.name }}
-          </button>
-        </div>
-      </div>
-
       <!-- Footer -->
       <div 
         :class="[
@@ -158,10 +108,10 @@ onMounted(() => {
         ]"
       >
         <p :class="[
-          'text-xs',
+          'text-lg font-medium',
           isDarkMode ? 'text-slate-500' : 'text-slate-600'
         ]">
-          Du kannst die Stadt später oben in der Leiste ändern
+          Wir kommen auch in andere Städte – stay tuned!
         </p>
       </div>
     </div>

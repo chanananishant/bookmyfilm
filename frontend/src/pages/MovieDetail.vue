@@ -1,11 +1,14 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, inject } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api'
+import AgeGroupBadge from '../components/AgeGroupBadge.vue'
 
 const route = useRoute()
 const movie = ref(null)
-/** null = show all dates in range */
+const theme = inject('theme')
+const isDarkMode = computed(() => theme?.isDarkMode?.value ?? false)
+/** null shows all returned dates */
 const selectedDate = ref(null)
 
 function localDateISO(d) {
@@ -16,60 +19,32 @@ function localDateISO(d) {
 }
 
 const dateChips = computed(() => {
-  if (!movie.value) return []
-
+  if (!movie.value?.showtimes_by_date) return []
   const today = new Date()
-  const todayBase = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  const tomorrow = new Date(today)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  const todayIso = localDateISO(today)
+  const tomorrowIso = localDateISO(tomorrow)
 
-  const release = movie.value.release_date
-    ? new Date(movie.value.release_date)
-    : null
+  return movie.value.showtimes_by_date.map(({ date }) => {
+    const showDate = new Date(`${date}T12:00:00`)
+    let label = showDate.toLocaleDateString('de-DE', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    })
 
-  const releaseBase = release
-    ? new Date(release.getFullYear(), release.getMonth(), release.getDate())
-    : null
+    if (date === todayIso) label = 'Heute'
+    else if (date === tomorrowIso) label = 'Morgen'
 
-  // 🔥 KEY LOGIC
-  const base =
-    releaseBase && releaseBase > todayBase
-      ? releaseBase
-      : todayBase
-
-  return Array.from({ length: 5 }, (_, i) => {
-    const d = new Date(base)
-    d.setDate(base.getDate() + i)
-
-    const iso = localDateISO(d)
-
-    let label
-
-    if (base.getTime() === todayBase.getTime()) {
-      // normal behavior
-      if (i === 0) label = 'Heute'
-      else if (i === 1) label = 'Morgen'
-      else {
-        label = d.toLocaleDateString('de-DE', {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-        })
-      }
-    } else {
-      // 🔥 FUTURE RELEASE → no Heute/Morgen
-      label = d.toLocaleDateString('de-DE', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      })
-    }
-
-    return { iso, label }
+    return { iso: date, label }
   })
 })
 
 async function loadMovie() {
+  selectedDate.value = null
   const params = {}
-  if (route.query.city) params.city = route.query.city
+  params.city = 'München'
   const res = await api.get(`/movies/${route.params.title}`, { params })
   movie.value = res.data
 }
@@ -78,16 +53,6 @@ watch(
   () => [route.params.title, route.query.city],
   () => {
     loadMovie()
-  },
-  { immediate: true }
-)
-
-watch(
-  () => dateChips.value,
-  (chips) => {
-    if (chips.length && !selectedDate.value) {
-      selectedDate.value = chips[0].iso
-    }
   },
   { immediate: true }
 )
@@ -119,28 +84,50 @@ function headingForDate(dateStr) {
         :src="movie.poster_url"
         width="120"
         height="100"
-        class="w-[120px] h-[100px] object-cover rounded-lg shadow-lg shadow-black/40 ring-1 ring-slate-700 shrink-0"
+        class="w-[120px] h-[100px] object-cover rounded-lg shadow-lg ring-1 shrink-0"
+        :class="isDarkMode ? 'shadow-black/40 ring-slate-700' : 'shadow-black/15 ring-slate-200'"
       />
 
       <div>
-        <h1 class="text-3xl font-bold text-slate-50">{{ movie.title }}</h1>
-        <p v-if="movie.release_date" class="text-blue-400 text-sm mb-2">
+        <h1
+          class="text-3xl font-bold"
+          :class="isDarkMode ? 'text-slate-50' : 'text-slate-900'"
+        >
+          {{ movie.title }}
+        </h1>
+        <p
+          v-if="movie.release_date"
+          class="text-sm mb-2"
+          :class="isDarkMode ? 'text-blue-400' : 'text-blue-700'"
+        >
           Ab {{ new Date(movie.release_date).toLocaleDateString('de-DE') }}
         </p>
-        <p class="text-slate-400 mt-2">{{ movie.duration }} • {{ movie.genres }}</p>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <p
+            class="mt-2"
+            :class="isDarkMode ? 'text-slate-400' : 'text-slate-600'"
+          >
+            {{ movie.duration }} • {{ movie.genres }}
+          </p>
+          <AgeGroupBadge :age-group="movie.age_group" />
+        </div>
 
         <a
           v-if="movie.trailer_url"
           :href="movie.trailer_url"
           target="_blank"
-          class="text-amber-400 hover:text-amber-300 mt-3 inline-block"
+          class="mt-3 inline-block"
+          :class="isDarkMode ? 'text-amber-400 hover:text-amber-300' : 'text-amber-700 hover:text-amber-800'"
         >
           ▶ Trailer
         </a>
       </div>
     </div>
 
-    <h2 class="text-lg font-semibold text-slate-100 mb-2">
+    <h2
+      class="text-lg font-semibold mb-2"
+      :class="isDarkMode ? 'text-slate-100' : 'text-slate-900'"
+    >
       Vorstellungen
     </h2>
 
@@ -150,8 +137,12 @@ function headingForDate(dateStr) {
         class="rounded-full border px-3 py-1.5 text-sm font-medium transition"
         :class="
           selectedDate === null
-            ? 'border-blue-500 bg-blue-500 text-white shadow-sm'
-            : 'border-slate-500 bg-slate-700/60 text-slate-200 hover:bg-slate-700 hover:border-slate-400'
+            ? isDarkMode
+              ? 'border-blue-500 bg-blue-500 text-white shadow-sm'
+              : 'border-blue-600 bg-blue-600 text-white shadow-sm'
+            : isDarkMode
+              ? 'border-slate-500 bg-slate-700/60 text-slate-200 hover:bg-slate-700 hover:border-slate-400'
+              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:border-slate-400'
         "
         @click="selectedDate = null"
       >
@@ -164,8 +155,12 @@ function headingForDate(dateStr) {
         class="rounded-full border px-3 py-1.5 text-sm font-medium transition"
         :class="
           selectedDate === chip.iso
-            ? 'border-blue-500 bg-blue-500 text-white shadow-sm'
-            : 'border-slate-500 bg-slate-700/60 text-slate-200 hover:bg-slate-700 hover:border-slate-400'
+            ? isDarkMode
+              ? 'border-blue-500 bg-blue-500 text-white shadow-sm'
+              : 'border-blue-600 bg-blue-600 text-white shadow-sm'
+            : isDarkMode
+              ? 'border-slate-500 bg-slate-700/60 text-slate-200 hover:bg-slate-700 hover:border-slate-400'
+              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 hover:border-slate-400'
         "
         @click="selectedDate = chip.iso"
       >
@@ -173,22 +168,34 @@ function headingForDate(dateStr) {
       </button>
     </div>
 
-    <div v-if="!filteredByDate.length" class="text-slate-500 py-6">
+    <div
+      v-if="!filteredByDate.length"
+      class="py-6"
+      :class="isDarkMode ? 'text-slate-500' : 'text-slate-600'"
+    >
       Keine Vorstellungen für diese Auswahl.
     </div>
 
     <div v-for="day in filteredByDate" :key="day.date" class="mb-10">
-      <h3 class="text-xl font-semibold mb-4 text-slate-50">
+      <h3
+        class="text-xl font-semibold mb-4"
+        :class="isDarkMode ? 'text-slate-50' : 'text-slate-900'"
+      >
         {{ headingForDate(day.date) }}
-        <span class="text-sm font-normal text-slate-500 ml-2">{{ day.date }}</span>
+        <span class="text-slate-500 text-sm font-normal ml-2">
+          {{ day.date }}
+        </span>
       </h3>
 
       <div
         v-for="(shows, theater) in day.theaters"
         :key="theater"
-        class="mb-6"q
+        class="mb-6"
       >
-        <h4 class="text-base font-semibold mb-2 text-slate-300">
+        <h4
+          class="text-base font-semibold mb-2"
+          :class="isDarkMode ? 'text-slate-300' : 'text-slate-700'"
+        >
           {{ theater }}
         </h4>
 
@@ -198,18 +205,33 @@ function headingForDate(dateStr) {
             :key="show.start_time + show.screen + show.booking_url"
             :href="show.booking_url"
             target="_blank"
-            class="border border-slate-600 bg-slate-800/50 px-3 py-2 rounded-lg hover:border-amber-500/40 hover:bg-slate-800 transition"
+            class="border px-3 py-2 rounded-lg transition"
+            :class="isDarkMode
+              ? 'border-slate-600 bg-slate-800/50 hover:border-amber-500/40 hover:bg-slate-800'
+              : 'border-slate-200 bg-white shadow-sm hover:border-amber-400 hover:bg-amber-50/50 hover:shadow-md'"
           >
-            <div class="font-medium text-slate-100">
+            <div
+              class="font-medium"
+              :class="isDarkMode ? 'text-slate-100' : 'text-slate-900'"
+            >
               {{ show.start_time }}
             </div>
-            <div class="text-sm text-slate-400">
+            <div
+              class="text-sm"
+              :class="isDarkMode ? 'text-slate-400' : 'text-slate-600'"
+            >
               {{ show.screen }} •  ab {{ show.price }}€
             </div>
-            <div class="text-xs text-slate-500">
+            <div
+              class="text-xs"
+              :class="isDarkMode ? 'text-slate-500' : 'text-slate-600'"
+            >
               {{ show.language }}
             </div>
-            <div class="text-xs text-slate-500">
+            <div
+              class="text-xs"
+              :class="isDarkMode ? 'text-slate-500' : 'text-slate-600'"
+            >
               {{ show.formats.join(', ') }}
             </div>
           </a>

@@ -2,6 +2,7 @@
 import { ref, watch, computed, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
+import AgeGroupBadge from '../components/AgeGroupBadge.vue'
 
 const movies = ref([])
 const route = useRoute()
@@ -9,13 +10,12 @@ const router = useRouter()
 
 const theme = inject('theme')
 const isDarkMode = computed(() => theme?.isDarkMode?.value ?? false)
+const rolloutCity = 'München'
+
+const searchQuery = computed(() => normalizeSearch(route.query.q))
 
 async function loadMovies() {
-  const params = {}
-  if (route.query.city) {
-    params.city = route.query.city
-  }
-  const res = await api.get('/movies', { params })
+  const res = await api.get('/movies', { params: { city: rolloutCity } })
   movies.value = res.data
 }
 
@@ -42,7 +42,7 @@ function slugifyFallback(title) {
 }
 
 function goToMovie(movie) {
-  const q = { ...route.query }
+  const q = { ...route.query, city: rolloutCity }
   router.push({
     path: `/movie/${slugForMovie(movie)}`,
     query: q,
@@ -54,6 +54,47 @@ function genreLabel(genres) {
   return String(genres)
 }
 
+function normalizeSearch(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('de-DE')
+    .trim()
+}
+
+function ageGroupSearchLabel(ageGroup) {
+  const value = String(ageGroup ?? '').trim()
+  if (!value) return ''
+  if (value.toUpperCase() === 'TBC') return 'TBC'
+  if (value === '0' || value === '0+') return 'Kinder'
+  return /^\d+\+?$/.test(value)
+    ? `${value.replace(/\+$/, '')}+`
+    : value
+}
+
+const visibleMovies = computed(() => {
+  const term = searchQuery.value
+  if (!term) return movies.value
+
+  return movies.value.filter((movie) => {
+    const releaseDate = movie.release_date
+      ? new Date(`${movie.release_date}T12:00:00`).toLocaleDateString('de-DE')
+      : ''
+    const searchableText = [
+      movie.title,
+      movie.rating,
+      movie.rating != null ? `${movie.rating}/10` : '',
+      genreLabel(movie.genres),
+      ageGroupSearchLabel(movie.age_group),
+      movie.release_date,
+      releaseDate,
+    ]
+      .map(normalizeSearch)
+      .join(' ')
+
+    return searchableText.includes(term)
+  })
+})
 
 </script>
 
@@ -64,22 +105,27 @@ function genreLabel(genres) {
 
       <div class="flex-1 min-w-0 w-full">
         <div
-          class="flex flex-row flex-nowrap gap-5 sm:gap-4 overflow-x-auto overflow-y-hidden w-full min-w-0 pb-2 scroll-smooth snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-6 w-full min-w-0 pb-2"
         >
           <div
-            v-for="movie in movies"
+            v-for="movie in visibleMovies"
             :key="movie.id"
-            class="cursor-pointer group shrink-0 w-[180px] snap-start text-left"
+            class="cursor-pointer group min-w-0 text-left"
             @click="goToMovie(movie)"
           >
-            <div class="relative w-[180px] rounded-lg overflow-hidden shadow-md ring-1 ring-black/10 bg-black">
+            <div class="relative w-full aspect-[9/16] rounded-lg overflow-hidden shadow-md ring-1 ring-black/10 bg-black">
 
               <img
                 :src="movie.poster_url"
                 width="180"
                 height="320"
                 alt=""
-                class="w-[180px] h-[320px] object-cover block group-hover:opacity-95 transition-opacity"
+                class="w-full h-full object-cover block group-hover:opacity-95 transition-opacity"
+              />
+
+              <AgeGroupBadge
+                :age-group="movie.age_group"
+                class="absolute left-2 top-2"
               />
 
               <div
@@ -118,6 +164,14 @@ function genreLabel(genres) {
             </p>
           </div>
         </div>
+
+        <p
+          v-if="movies.length && !visibleMovies.length"
+          class="mt-6 text-center text-sm"
+          :class="isDarkMode ? 'text-slate-400' : 'text-slate-600'"
+        >
+          Keine Filme für „{{ route.query.q }}“ gefunden.
+        </p>
 
         <div 
           :class="[
