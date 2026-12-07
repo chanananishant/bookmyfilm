@@ -3,6 +3,7 @@ import { ref, watch, computed, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import AgeGroupBadge from '../components/AgeGroupBadge.vue'
+import AdBanner from '../components/AdBanner.vue'
 
 const movies = ref([])
 const route = useRoute()
@@ -96,27 +97,71 @@ const visibleMovies = computed(() => {
   })
 })
 
+const adIntervals = [
+  { interval: 4, visibilityClass: 'sm:hidden' },
+  { interval: 6, visibilityClass: 'hidden sm:grid md:hidden' },
+  { interval: 8, visibilityClass: 'hidden md:grid xl:hidden' },
+  { interval: 10, visibilityClass: 'hidden xl:grid' },
+]
+
+const gridItems = computed(() => {
+  const items = []
+
+  visibleMovies.value.forEach((movie, index) => {
+    items.push({ type: 'movie', key: `movie-${movie.id}`, movie })
+
+    const movieCount = index + 1
+    if (movieCount === visibleMovies.value.length) return
+
+    adIntervals.forEach(({ interval, visibilityClass }) => {
+      if (movieCount % interval === 0) {
+        items.push({
+          type: 'ad',
+          key: `in-feed-${interval}-${movieCount}`,
+          placement: `in-feed-${interval}`,
+          visibilityClass,
+        })
+      }
+    })
+  })
+
+  return items
+})
+
 </script>
 
 <template>
-  <div class="w-full max-w-7xl mx-auto px-2 sm:px-4 py-6">
+  <div
+    class="mx-auto grid w-full max-w-[1600px] grid-cols-1 items-start gap-6 px-2 py-6 sm:px-4 xl:grid-cols-[160px_minmax(0,1fr)_160px]"
+  >
+    <div class="hidden xl:block">
+      <AdBanner placement="desktop-left-rail" orientation="vertical" />
+    </div>
 
-    <div class="flex flex-col lg:flex-row gap-6">
+    <main class="mx-auto w-full max-w-6xl min-w-0">
+      <AdBanner
+        class="mb-6 xl:hidden"
+        placement="mobile-top"
+      />
 
-      <div class="flex-1 min-w-0 w-full">
-        <div
-          class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-6 w-full min-w-0 pb-2"
-        >
+      <div
+        class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-6 w-full min-w-0 pb-2"
+      >
+        <template v-for="item in gridItems" :key="item.key">
+          <AdBanner
+            v-if="item.type === 'ad'"
+            :placement="item.placement"
+            :class="item.visibilityClass"
+          />
+
           <div
-            v-for="movie in visibleMovies"
-            :key="movie.id"
+            v-else
             class="cursor-pointer group min-w-0 text-left"
-            @click="goToMovie(movie)"
+            @click="goToMovie(item.movie)"
           >
             <div class="relative w-full aspect-[9/16] rounded-lg overflow-hidden shadow-md ring-1 ring-black/10 bg-black">
-
               <img
-                :src="movie.poster_url"
+                :src="item.movie.poster_url"
                 width="180"
                 height="320"
                 alt=""
@@ -124,93 +169,59 @@ const visibleMovies = computed(() => {
               />
 
               <AgeGroupBadge
-                :age-group="movie.age_group"
+                :age-group="item.movie.age_group"
                 class="absolute left-2 top-2"
               />
 
               <div
-                v-if="movie.rating != null && movie.rating !== ''"
+                v-if="item.movie.rating != null && item.movie.rating !== ''"
                 class="absolute bottom-0 left-0 right-0 bg-black text-white text-[11px] sm:text-xs flex items-center px-2 py-1.5"
               >
                 <span class="flex items-center gap-0.5 min-w-0">
                   <span class="text-red-500 shrink-0" aria-hidden="true">★</span>
-                  <span class="font-medium truncate">{{ movie.rating }}/10</span>
+                  <span class="font-medium truncate">{{ item.movie.rating }}/10</span>
                 </span>
               </div>
             </div>
 
-            <p 
+            <p
               :class="[
                 'mt-2 text-sm font-bold leading-snug line-clamp-2',
                 isDarkMode ? 'text-slate-100' : 'text-slate-800'
               ]"
             >
-              {{ movie.title }}
-            </p>
-            <p 
-              v-if="movie.release_date" 
-              :class="isDarkMode ? 'text-slate-400' : 'text-slate-600'"
-            >
-              Ab {{ new Date(movie.release_date).toLocaleDateString('de-DE') }}
+              {{ item.movie.title }}
             </p>
             <p
-              v-if="genreLabel(movie.genres)"
+              v-if="item.movie.release_date"
+              :class="isDarkMode ? 'text-slate-400' : 'text-slate-600'"
+            >
+              Ab {{ new Date(item.movie.release_date).toLocaleDateString('de-DE') }}
+            </p>
+            <p
+              v-if="genreLabel(item.movie.genres)"
               :class="[
                 'mt-0.5 text-xs line-clamp-2',
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               ]"
             >
-              {{ genreLabel(movie.genres) }}
+              {{ genreLabel(item.movie.genres) }}
             </p>
           </div>
-        </div>
-
-        <p
-          v-if="movies.length && !visibleMovies.length"
-          class="mt-6 text-center text-sm"
-          :class="isDarkMode ? 'text-slate-400' : 'text-slate-600'"
-        >
-          Keine Filme für „{{ route.query.q }}“ gefunden.
-        </p>
-
-        <div 
-          :class="[
-            'my-10 text-center border p-6 rounded-xl',
-            isDarkMode 
-              ? 'border-slate-700/80 bg-slate-900/40' 
-              : 'border-slate-200 bg-slate-100/50'
-          ]"
-        >
-          <p :class="isDarkMode ? 'text-slate-500' : 'text-slate-400'">Ad Space</p>
-        </div>
+        </template>
       </div>
 
-      <div class="w-full lg:w-64 shrink-0 space-y-6 hidden lg:block">
+      <p
+        v-if="movies.length && !visibleMovies.length"
+        class="mt-6 text-center text-sm"
+        :class="isDarkMode ? 'text-slate-400' : 'text-slate-600'"
+      >
+        Keine Filme für „{{ route.query.q }}“ gefunden.
+      </p>
+    </main>
 
-        <div 
-          :class="[
-            'border p-6 text-center rounded-xl',
-            isDarkMode 
-              ? 'border-slate-700/80 bg-slate-900/40' 
-              : 'border-slate-200 bg-slate-100/50'
-          ]"
-        >
-          <p :class="isDarkMode ? 'text-slate-500' : 'text-slate-400'">Ad Space</p>
-        </div>
-
-        <div 
-          :class="[
-            'border p-6 text-center rounded-xl',
-            isDarkMode 
-              ? 'border-slate-700/80 bg-slate-900/40' 
-              : 'border-slate-200 bg-slate-100/50'
-          ]"
-        >
-          <p :class="isDarkMode ? 'text-slate-500' : 'text-slate-400'">Ad Space</p>
-        </div>
-      </div>
-
+    <div class="hidden xl:block">
+      <AdBanner placement="desktop-right-rail" orientation="vertical" />
     </div>
-
   </div>
 </template>
