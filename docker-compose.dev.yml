@@ -8,6 +8,9 @@ services:
       - ./backend:/app
 
   frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile_dev
     container_name: frontend
     image: node:20-alpine
     working_dir: /app
