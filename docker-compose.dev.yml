@@ -2,15 +2,12 @@ services:
   backend:
     build: 
       context: ./backend
-      dockerfile: Dockerfile_dev
+      dockerfile: Dockerfile_devs
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - ./backend:/app
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile_dev
     container_name: frontend
     image: node:20-alpine
     working_dir: /app
