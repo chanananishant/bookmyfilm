@@ -13,33 +13,79 @@ https://docs.djangoproject.com/en/3.2/ref/settings/
 from pathlib import Path
 import os
 from dotenv import load_dotenv
-load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+DJANGO_ENV = os.environ.get("DJANGO_ENV", "development").strip().lower()
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/3.2/howto/deployment/checklist/
+if DJANGO_ENV not in ("development", "production"):
+    raise ValueError("DJANGO_ENV must be development or production")
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-3x-ka%r4ene-y$f0-f*b7%tww%&s=^3ut=st*8hd__$maxnx6u'
+ENV_FILE = BASE_DIR / (
+    ".env.dev" if DJANGO_ENV == "development" else ".env.prod"
+)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+load_dotenv(ENV_FILE, override=False)
 
-ALLOWED_HOSTS = ['localhost', 'bookmyfilm.de', '127.0.0.1']
+IS_PRODUCTION = DJANGO_ENV == "production"
 
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:8082",
-    "http://127.0.0.1:8082",
-    'http://bookmyfilm.de:8082'
+# Security
+SECRET_KEY  = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY :
+    raise RuntimeError("Set DJANGO_SECRET_KEY in your environment")
+
+# DEBUG=True in .env.dev, DEBUG=False in .env.prod.
+DEBUG = os.environ.get(
+    "DEBUG", "False" if IS_PRODUCTION else "True"
+).strip().lower() in ("true", "1", "yes", "on")
+
+_default_hosts = (
+    "bookmyfilm.de,api.bookmyfilm.de"
+    if IS_PRODUCTION
+    else "localhost,127.0.0.1,bookmyfilm.de"
+)
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("ALLOWED_HOSTS", _default_hosts).split(",")
+    if host.strip()
 ]
+
+_default_cors = (
+    "https://bookmyfilm.de"
+    if IS_PRODUCTION
+    else "http://localhost:5173,http://127.0.0.1:5173"
+)
 
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
+    origin.strip().rstrip("/")
+    for origin in os.environ.get(
+        "CORS_ALLOWED_ORIGINS", _default_cors
+    ).split(",")
+    if origin.strip()
 ]
+
+_default_csrf = (
+    "https://bookmyfilm.de"
+    if IS_PRODUCTION
+    else (
+        "http://localhost:8082,"
+        "http://127.0.0.1:8082,"
+        "http://localhost:5173,"
+        "http://127.0.0.1:5173"
+    )
+)
+
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.environ.get(
+        "CSRF_TRUSTED_ORIGINS", _default_csrf
+    ).split(",")
+    if origin.strip()
+]
+
 
 
 # Application definition
@@ -59,6 +105,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -98,27 +145,45 @@ WSGI_APPLICATION = 'bookmyfilm.wsgi.application'
 #     },
 # }
 
+database_name = os.environ.get(
+    "POSTGRES_DB", os.environ.get("POSTGRES_NAME")
+)
+
 DATABASES = {
-    # 'default': {
-    #     'ENGINE': "django.db.backends.postgresql",
-    #     'NAME': os.environ.get('POSTGRES_DB'),
-    #     'USER': os.environ.get('POSTGRES_USER'),
-    #     'PASSWORD': os.environ.get('POSTGRES_PASSWORD'),
-    #     'HOST': os.environ.get('POSTGRES_HOST'),
-    #     'PORT': '5432',
-    #     'OPTIONS': {
-    #         "sslmode": "require",
-    #     },
-    # }
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('POSTGRES_DB'),
-        'USER': os.environ.get('POSTGRES_USER'),
-        'PASSWORD': os.environ.get('POSTGRES_PASSWORD'),
-        'HOST': 'postgres',
-        'PORT': '5432',
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": database_name,
+        "USER": os.environ.get("POSTGRES_USER"),
+        "PASSWORD": os.environ.get("POSTGRES_PASSWORD"),
+        "HOST": os.environ.get(
+            "POSTGRES_HOST", "postgres"
+        ),
+        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+        **(
+            {"OPTIONS": {"sslmode": "require"}}
+            if IS_PRODUCTION
+            else {}
+        ),
     }
 }
+
+required_db_keys = ("NAME", "USER", "PASSWORD", "HOST")
+
+if not all(DATABASES["default"].get(key) for key in required_db_keys):
+    raise RuntimeError(
+        "Database configuration is incomplete. "
+        "Check POSTGRES_DB, POSTGRES_USER, "
+        "POSTGRES_PASSWORD and POSTGRES_HOST."
+    )
+
+
+if IS_PRODUCTION and DEBUG:
+    raise RuntimeError("DEBUG must be False in production")
+
+if IS_PRODUCTION:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Password validation

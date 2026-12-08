@@ -1,5 +1,8 @@
 services:
   backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
     command:
       - sh
       - -c

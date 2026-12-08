@@ -1,9 +1,8 @@
 services:
   backend:
-    build: ./backend
     container_name: backend
     restart: always
-    env_file: .env
+    env_file: .env.dev
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media
@@ -30,7 +29,7 @@ services:
   postgres:
     container_name: postgres
     image: postgres:16
-    env_file: .env
+    env_file: .env.dev
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:

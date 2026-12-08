@@ -17,3 +17,4 @@ watchdog
 django-import-export
 openpyxl
 django-cors-headers
+whitenoise

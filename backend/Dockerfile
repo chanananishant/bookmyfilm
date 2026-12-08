@@ -20,6 +20,6 @@ RUN mkdir -p /app/staticfiles /app/media
 # Copy backend code
 COPY . .
 
-EXPOSE 8000
+EXPOSE 10000
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--config", "gunicorn.conf.py", "bookmyfilm.wsgi:application"]
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && exec gunicorn --bind 0.0.0.0:${PORT:-10000} --config gunicorn.conf.py bookmyfilm.wsgi:application"]
