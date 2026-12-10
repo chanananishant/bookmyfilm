@@ -2,8 +2,8 @@
 import { computed, inject } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
-import logoUrlLight from '../../../assets/images/bookmyfilm-light.png'
-import logoUrlDark from '../../../assets/images/bookmyfilm-dark.png'
+import logoUrlLight from '../../../assets/images/logo-horizontal-light.svg'
+import logoUrlDark from '../../../assets/images/logo-horizontal-dark.svg'
 
 const route = useRoute()
 const router = useRouter()
@@ -72,7 +72,7 @@ const moonIcon = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
         <img
           :src="isDarkMode ? logoUrlDark : logoUrlLight"
           alt="BookMyFilm"
-          class="h-14 sm:h-24 md:h-28 w-auto object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]"
+          class="h-8 sm:h-10 md:h-12 w-auto object-contain"
         />
       </RouterLink>
 

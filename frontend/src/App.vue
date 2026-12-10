@@ -48,6 +48,6 @@ provide('theme', {
     <main ref="content" class="min-h-0 flex-1 overflow-y-auto pt-3 sm:pt-4">
       <router-view />
     </main>
-    <FooterComponent class="shrink-0" />
+    <FooterComponent />
   </div>
 </template>

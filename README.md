@@ -63,3 +63,12 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
 ```
 
 Review and harden Django's security settings and secrets for your deployment before exposing the application publicly.
+
+## Frontend deployment (Cloudflare Workers)
+
+The frontend is deployed as static assets on Cloudflare Workers (`frontend/wrangler.jsonc`). Use these Workers Builds settings:
+
+- Root directory: `frontend`
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+- Preview command (non-production branches): `npx wrangler preview`
