@@ -3,6 +3,7 @@ import { ref, computed, watch, inject } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../api'
 import AgeGroupBadge from '../components/AgeGroupBadge.vue'
+import { setPageMeta, shorten } from '../seo'
 
 const route = useRoute()
 const movie = ref(null)
@@ -47,6 +48,24 @@ async function loadMovie() {
   params.city = 'München'
   const res = await api.get(`/movies/${route.params.title}`, { params })
   movie.value = res.data
+  updateMeta(res.data)
+}
+
+function updateMeta(m) {
+  const start = m.release_date
+    ? `Ab ${new Date(`${m.release_date}T12:00:00`).toLocaleDateString('de-DE')} im Kino. `
+    : ''
+  const genres = m.genres ? `${m.genres}. ` : ''
+  const description = m.synopsis
+    ? shorten(`${m.title}: Spielzeiten in München. ${m.synopsis}`)
+    : shorten(`${m.title}: alle Spielzeiten und Kinos in München. ${start}${genres}`)
+
+  setPageMeta({
+    title: `${m.title} – Spielzeiten in München | bookmyfilm`,
+    description,
+    path: `/movie/${encodeURIComponent(m.slug || route.params.title)}`,
+    image: m.poster_url || undefined,
+  })
 }
 
 watch(
