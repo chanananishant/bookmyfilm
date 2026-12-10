@@ -4,7 +4,6 @@ import { useRoute } from 'vue-router'
 import Navbar from './components/layout-component/navbar/Navbar.vue'
 import FooterComponent from './components/layout-component/footer/footercomponent.vue'
 import CitySelectionModal from './components/CitySelectionModal.vue'
-import FooterComponent from './components/layout-component/footer/footercomponent.vue'
 
 const isDarkMode = ref(false)
 const content = ref(null)
