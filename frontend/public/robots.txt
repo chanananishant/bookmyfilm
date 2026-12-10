@@ -1,0 +1,6 @@
+# robots.txt for bookmyfilm.de
+# All search engines may crawl the whole site.
+User-agent: *
+Allow: /
+
+Sitemap: https://bookmyfilm.de/sitemap.xml
