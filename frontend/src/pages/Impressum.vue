@@ -21,6 +21,13 @@ const isDarkMode = computed(() => theme?.isDarkMode?.value ?? false)
         81927 München<br />
         Deutschland
       </p>
+      <p>
+        Nishant Chanana<br />
+        Pumpwerkstr 20<br />
+        69502 Hemsbach<br />
+        Deutschland 
+      </p>
+
       <section>
         <h2 class="mb-2 text-lg font-semibold">Kontakt</h2>
         <p>E-Mail: <a href="mailto:nagarjun@bagalore.dev">nagarjun@bagalore.dev</a></p>
