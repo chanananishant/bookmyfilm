@@ -139,6 +139,31 @@ const gridItems = computed(() => {
     </div>
 
     <main class="mx-auto w-full max-w-6xl min-w-0">
+      <div class="mb-6">
+        <h1
+          :class="[
+            'text-2xl! sm:text-3xl! font-bold tracking-tight leading-tight!',
+            isDarkMode ? 'text-slate-100' : 'text-[#1E1A16]'
+          ]"
+        >
+          Alle Kinos auf einen Blick
+        </h1>
+        <p
+          :class="[
+            'mt-1 text-sm sm:text-base',
+            isDarkMode ? 'text-slate-400' : 'text-[#5A6275]'
+          ]"
+        >
+          Aktuelle Filme und Spielzeiten in
+          <span
+            :class="[
+              'font-semibold',
+              isDarkMode ? 'text-[#FFC24D]' : 'text-[#D08400]'
+            ]"
+          >{{ rolloutCity }}</span>
+        </p>
+      </div>
+
       <AdBanner
         class="mb-6 xl:hidden"
         placement="mobile-top"

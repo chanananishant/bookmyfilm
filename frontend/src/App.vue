@@ -2,6 +2,7 @@
 import { ref, provide, onMounted, watch } from 'vue'
 import Navbar from './components/layout-component/navbar/Navbar.vue'
 import CitySelectionModal from './components/CitySelectionModal.vue'
+import FooterComponent from './components/layout-component/footer/footercomponent.vue'
 
 const isDarkMode = ref(false)
 
@@ -40,5 +41,6 @@ provide('theme', {
     <main class="pt-3 sm:pt-4">
       <router-view />
     </main>
+    <FooterComponent />
   </div>
 </template>
