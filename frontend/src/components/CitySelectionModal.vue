@@ -18,11 +18,12 @@ function selectCity(cityName) {
   router.push({ path: '/', query: { city: cityName } })
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await router.isReady()
   const hasSelectedCity = localStorage.getItem('selectedCity')
   const currentCity = router.currentRoute.value.query.city
   
-  if (!hasSelectedCity && !currentCity) {
+  if (!hasSelectedCity && !currentCity && router.currentRoute.value.path !== '/impressum') {
     showModal.value = true
   }
 })

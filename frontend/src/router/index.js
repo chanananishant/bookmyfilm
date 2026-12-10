@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import Home from '../pages/Home.vue'
 import MovieDetail from '../pages/MovieDetail.vue'
+import Impressum from '../pages/Impressum.vue'
 
 const routes = [{
         path: '/',
@@ -10,6 +11,10 @@ const routes = [{
     {
         path: '/movie/:title',
         component: MovieDetail
+    },
+    {
+        path: '/impressum',
+        component: Impressum
     }
 ]
 
