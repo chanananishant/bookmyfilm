@@ -158,6 +158,24 @@ class MovieResourceTests(TestCase):
 
 
 class ShowtimeResourceTests(TestCase):
+    def test_import_accepts_zero_price(self):
+        theater = Theater.objects.create(name="Cinema", city="Munich")
+        Screen.objects.create(theater=theater, name="Screen 1")
+        movie = Movie.objects.create(title="Film", duration=120)
+        dataset = Dataset(headers=[
+            "movie", "booking_link", "theater", "date", "start_time",
+            "screen", "original_version", "price",
+        ])
+        dataset.append([
+            movie.title, "https://example.com/tickets", theater.name,
+            "2026-12-10", "18:00:00", "Screen 1", "False", "0",
+        ])
+
+        result = ShowtimeResource().import_data(dataset, raise_errors=True)
+
+        self.assertEqual(result.totals["new"], 1)
+        self.assertEqual(Showtime.objects.get().price, 0)
+
     def test_import_resolves_ambiguous_theater_from_movie_theater_link(self):
         for index in range(25):
             Theater.objects.create(
@@ -340,6 +358,28 @@ class MovieListViewTests(TestCase):
 
 
 class MovieDetailViewTests(TestCase):
+    def test_returns_zero_and_available_prices(self):
+        theater = Theater.objects.create(name="Cinema", city="Munich")
+        screen = Screen.objects.create(theater=theater, name="Screen 1")
+        movie = Movie.objects.create(title="Film", duration=120)
+        for hour, price in [(18, "0"), (20, "12.00")]:
+            Showtime.objects.create(
+                movie=movie,
+                booking_link="https://example.com/tickets",
+                theater=theater,
+                date=timezone.localdate(),
+                start_time=time(hour, 0),
+                screen=screen,
+                original_version=False,
+                price=price,
+            )
+
+        response = self.client.get(f"/api/movies/{movie.slug}")
+
+        self.assertEqual(response.status_code, 200)
+        shows = json.loads(response.content)["showtimes_by_date"][0]["theaters"]["Cinema (Munich)"]
+        self.assertEqual([show["price"] for show in shows], [0, 12])
+
     def test_route_accepts_unicode_movie_slugs(self):
         movie = Movie.objects.create(
             title="2 Aile Arasinda (türk.)",

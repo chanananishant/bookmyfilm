@@ -253,7 +253,7 @@ function headingForDate(dateStr) {
               class="text-sm"
               :class="isDarkMode ? 'text-slate-400' : 'text-slate-600'"
             >
-              {{ show.screen }} •  ab {{ show.price }}€
+              {{ show.screen }}<span v-if="show.price > 0"> •  ab {{ show.price }}€</span>
             </div>
             <div
               class="text-xs"
