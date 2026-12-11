@@ -22,9 +22,8 @@ function choose(value) {
   >
     <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-sm">
-        Wir möchten Google Analytics nutzen, um bookmyfilm.de zu verbessern. Dabei werden Cookies gesetzt und Daten
-        an Google (auch in den USA) übertragen – nur, wenn du zustimmst. Deine Wahl kannst du jederzeit unter
-        „Cookie-Einstellungen“ ändern. Mehr in der
+        Wir verwenden Cookies, um zu verstehen, wie unsere Website genutzt wird, und sie zu verbessern. Du
+        entscheidest, ob du zustimmst, und kannst deine Wahl jederzeit ändern. Mehr dazu in der
         <router-link to="/datenschutz" :class="isDarkMode ? 'text-slate-100!' : 'text-slate-900!'" class="underline">Datenschutzerklärung</router-link>.
       </p>
       <div class="flex shrink-0 gap-3">
