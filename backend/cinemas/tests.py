@@ -327,6 +327,26 @@ class ShowtimeResourceTests(TestCase):
 
 
 class MovieListViewTests(TestCase):
+    def test_munich_area_includes_nearby_cinema_movies(self):
+        movie = Movie.objects.create(title="Nearby film", duration=120)
+        theater = Theater.objects.create(name="Cineplex", city="Germering")
+        screen = Screen.objects.create(theater=theater, name="Screen 1")
+        Showtime.objects.create(
+            movie=movie,
+            theater=theater,
+            screen=screen,
+            booking_link="https://example.com/tickets",
+            date=timezone.localdate(),
+            start_time=time(20, 0),
+            original_version=False,
+            price="12.00",
+        )
+
+        response = self.client.get("/api/movies", {"city": "München"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item["title"] for item in response.json()], [movie.title])
+
     def test_includes_movies_with_showtimes_in_city_without_movie_theater_link(self):
         theater = Theater.objects.create(name="Mathäser", city="München")
         screen = Screen.objects.create(theater=theater, name="Kino 08")
@@ -358,6 +378,39 @@ class MovieListViewTests(TestCase):
 
 
 class MovieDetailViewTests(TestCase):
+    def test_munich_area_includes_nearby_cinemas_but_not_other_cities(self):
+        movie = Movie.objects.create(title="Regional film", duration=120)
+        for name, city in [
+            ("Mathäser", "München"),
+            ("Cineplex", "Germering"),
+            ("Cineplex", "Neufahrn"),
+            ("Other cinema", "Berlin"),
+        ]:
+            theater = Theater.objects.create(name=name, city=city)
+            screen = Screen.objects.create(theater=theater, name="Screen 1")
+            Showtime.objects.create(
+                movie=movie,
+                theater=theater,
+                screen=screen,
+                booking_link="https://example.com/tickets",
+                date=timezone.localdate(),
+                start_time=time(20, 0),
+                original_version=False,
+                price="12.00",
+            )
+
+        for city in ["München", "Munich", "Muenchen"]:
+            with self.subTest(city=city):
+                response = self.client.get(
+                    f"/api/movies/{movie.slug}", {"city": city}
+                )
+                self.assertEqual(response.status_code, 200)
+                theaters = response.json()["showtimes_by_date"][0]["theaters"]
+                self.assertEqual(
+                    set(theaters),
+                    {"Mathäser (München)", "Cineplex (Germering)", "Cineplex (Neufahrn)"},
+                )
+
     def test_returns_zero_and_available_prices(self):
         theater = Theater.objects.create(name="Cinema", city="Munich")
         screen = Screen.objects.create(theater=theater, name="Screen 1")

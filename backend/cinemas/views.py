@@ -6,9 +6,13 @@ from django.utils import timezone
 
 from .models import Movie, Showtime
 
-# UI uses English names; DB may store German spellings (e.g. München).
+# München includes the nearby cinemas in Germering and Neufahrn.
+_MUNICH_AREA = ["Munich", "München", "Muenchen", "Germering", "Neufahrn"]
+
 _CITY_ALIASES = {
-    "münchen": ["Munich", "München", "Muenchen"],
+    "münchen": _MUNICH_AREA,
+    "munich": _MUNICH_AREA,
+    "muenchen": _MUNICH_AREA,
     "hamburg": ["Hamburg"],
     "frankfurt": ["Frankfurt", "Frankfurt am Main"],
     "berlin": ["Berlin"],
