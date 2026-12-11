@@ -3,6 +3,7 @@ import { ref, provide, onMounted } from 'vue'
 import Navbar from './components/layout-component/navbar/Navbar.vue'
 import FooterComponent from './components/layout-component/footer/footercomponent.vue'
 import CitySelectionModal from './components/CitySelectionModal.vue'
+import CookieBanner from './components/CookieBanner.vue'
 
 const isDarkMode = ref(false)
 
@@ -42,5 +43,6 @@ provide('theme', {
       <router-view />
     </main>
     <FooterComponent />
+    <CookieBanner />
   </div>
 </template>

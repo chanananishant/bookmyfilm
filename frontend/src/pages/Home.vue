@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import api from '../api'
 import AgeGroupBadge from '../components/AgeGroupBadge.vue'
 import AdBanner from '../components/AdBanner.vue'
+import { track } from '../analytics'
 
 const movies = ref([])
 const route = useRoute()
@@ -43,6 +44,7 @@ function slugifyFallback(title) {
 }
 
 function goToMovie(movie) {
+  track('select_movie', { movie_id: movie.id, movie_title: movie.title })
   const q = { ...route.query, city: rolloutCity }
   router.push({
     path: `/movie/${slugForMovie(movie)}`,

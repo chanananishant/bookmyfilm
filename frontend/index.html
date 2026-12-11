@@ -1,6 +1,31 @@
 <!doctype html>
 <html lang="de">
   <head>
+    <!-- Google Tag Manager: loaded only after the visitor accepts analytics cookies -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('consent', 'default', {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied'
+      });
+      window.loadGoogleTag = function () {
+        if (window.__gtmLoaded) return;
+        window.__gtmLoaded = true;
+        gtag('consent', 'update', { analytics_storage: 'granted' });
+        dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-K82JGMH4';
+        document.head.appendChild(s);
+      };
+      try {
+        if (localStorage.getItem('cookie-consent') === 'accepted') window.loadGoogleTag();
+      } catch (e) {}
+    </script>
+    <!-- End Google Tag Manager -->
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

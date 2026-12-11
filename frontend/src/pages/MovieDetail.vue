@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import api from '../api'
 import AgeGroupBadge from '../components/AgeGroupBadge.vue'
 import { setPageMeta, shorten } from '../seo'
+import { track } from '../analytics'
 
 const route = useRoute()
 const movie = ref(null)
@@ -82,6 +83,17 @@ const filteredByDate = computed(() => {
   if (!selectedDate.value) return rows
   return rows.filter((r) => r.date === selectedDate.value)
 })
+
+function trackShowtimeClick(show, theater, date) {
+  const base = {
+    movie_title: movie.value?.title,
+    theater_name: theater,
+    show_date: date,
+    show_time: show.start_time,
+  }
+  track('click_showtime', { ...base, screen: show.screen, language: show.language })
+  track('click_booking', { ...base, booking_url: show.booking_url })
+}
 
 function headingForDate(dateStr) {
   const c = dateChips.value.find((x) => x.iso === dateStr)
@@ -214,6 +226,7 @@ function headingForDate(dateStr) {
         <h4
           class="text-base font-semibold mb-2"
           :class="isDarkMode ? 'text-slate-300' : 'text-slate-700'"
+          @click="track('select_theater', { movie_title: movie.title, theater_name: theater })"
         >
           {{ theater }}
         </h4>
@@ -225,6 +238,7 @@ function headingForDate(dateStr) {
             :href="show.booking_url"
             target="_blank"
             class="border px-3 py-2 rounded-lg transition"
+            @click="trackShowtimeClick(show, theater, day.date)"
             :class="isDarkMode
               ? 'border-slate-600 bg-slate-800/50 hover:border-amber-500/40 hover:bg-slate-800'
               : 'border-slate-200 bg-white shadow-sm hover:border-amber-400 hover:bg-amber-50/50 hover:shadow-md'"
