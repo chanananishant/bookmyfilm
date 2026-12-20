@@ -2,7 +2,7 @@ services:
   backend:
     build: 
       context: ./backend
-      dockerfile: Dockerfile_devs
+      dockerfile: Dockerfile_dev
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - ./backend:/app

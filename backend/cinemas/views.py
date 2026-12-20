@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import JsonResponse
 from collections import defaultdict
 from datetime import date
@@ -50,7 +50,17 @@ def _parse_date_param(value):
 def movie_list(request):
     city = (request.GET.get("city") or "").strip()
 
-    if city:
+    if request.GET.get("upcoming") == "1":
+        now = timezone.localtime()
+        upcoming_showtimes = Showtime.objects.filter(
+            Q(date__gt=now.date()) | Q(date=now.date(), start_time__gte=now.time()),
+            movie=OuterRef("pk"),
+        )
+        city_filter = _city_q(city, prefix="theater")
+        if city_filter is not None:
+            upcoming_showtimes = upcoming_showtimes.filter(city_filter)
+        movies = Movie.objects.filter(Exists(upcoming_showtimes)).order_by("title")
+    elif city:
         cq = _city_q(city, prefix="theaters")
         showtime_cq = _city_q(city, prefix="showtime__theater")
 

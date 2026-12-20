@@ -17,7 +17,7 @@ const rolloutCity = 'München'
 const searchQuery = computed(() => normalizeSearch(route.query.q))
 
 async function loadMovies() {
-  const res = await api.get('/movies', { params: { city: rolloutCity } })
+  const res = await api.get('/movies', { params: { city: rolloutCity, upcoming: 1 } })
   movies.value = res.data
 }
 

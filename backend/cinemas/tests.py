@@ -327,6 +327,57 @@ class ShowtimeResourceTests(TestCase):
 
 
 class MovieListViewTests(TestCase):
+    def test_upcoming_filter_requires_a_future_show_in_the_requested_area(self):
+        now = timezone.make_aware(datetime(2026, 12, 20, 15, 0))
+        munich = Theater.objects.create(name="Munich cinema", city="München")
+        berlin = Theater.objects.create(name="Berlin cinema", city="Berlin")
+        nearby = Theater.objects.create(name="Nearby cinema", city="Germering")
+        screens = {
+            theater.pk: Screen.objects.create(theater=theater, name="Screen 1")
+            for theater in (munich, berlin, nearby)
+        }
+
+        def add_show(movie, theater, show_date, start_time):
+            Showtime.objects.create(
+                movie=movie,
+                theater=theater,
+                screen=screens[theater.pk],
+                booking_link="https://example.com/tickets",
+                date=show_date,
+                start_time=start_time,
+                original_version=False,
+                price="12.00",
+            )
+
+        expired = Movie.objects.create(title="Expired", duration=120)
+        MovieTheater.objects.create(movie=expired, theater=munich)
+        add_show(expired, munich, now.date() - timedelta(days=1), time(20))
+        add_show(expired, munich, now.date(), time(14, 59))
+        add_show(expired, berlin, now.date() + timedelta(days=1), time(20))
+        no_screenings = Movie.objects.create(title="No screenings", duration=120)
+        MovieTheater.objects.create(movie=no_screenings, theater=munich)
+        current = Movie.objects.create(title="Current", duration=120, age_group="0")
+        add_show(current, munich, now.date(), time(15))
+        add_show(current, munich, now.date(), time(16))
+        future = Movie.objects.create(title="Future", duration=120)
+        add_show(future, nearby, now.date() + timedelta(days=1), time(10))
+
+        with patch("django.utils.timezone.now", return_value=now):
+            response = self.client.get(
+                "/api/movies", {"city": "München", "upcoming": "1"}
+            )
+            all_cities = self.client.get("/api/movies", {"upcoming": "1"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [item["title"] for item in response.json()], ["Current", "Future"]
+        )
+        self.assertEqual(response.json()[0]["age_group"], "0")
+        self.assertEqual(
+            [item["title"] for item in all_cities.json()],
+            ["Current", "Expired", "Future"],
+        )
+
     def test_munich_area_includes_nearby_cinema_movies(self):
         movie = Movie.objects.create(title="Nearby film", duration=120)
         theater = Theater.objects.create(name="Cineplex", city="Germering")

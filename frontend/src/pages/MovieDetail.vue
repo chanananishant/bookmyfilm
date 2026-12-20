@@ -119,9 +119,9 @@ function headingForDate(dateStr) {
         :class="isDarkMode ? 'shadow-black/40 ring-slate-700' : 'shadow-black/15 ring-slate-200'"
       />
 
-      <div>
+      <div class="min-w-0">
         <h1
-          class="text-3xl font-bold"
+          class="text-2xl! sm:text-3xl! font-bold break-words"
           :class="isDarkMode ? 'text-slate-50' : 'text-slate-900'"
         >
           {{ movie.title }}
