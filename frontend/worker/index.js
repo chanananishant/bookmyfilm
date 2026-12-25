@@ -13,7 +13,7 @@ const CITY = 'München'
 const API_TIMEOUT_MS = 3000
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url)
     const match = url.pathname.match(/^\/movie\/([^/]+)\/?$/)
 
@@ -24,8 +24,8 @@ export default {
     const page = await env.ASSETS.fetch(new Request(new URL('/', url), request))
     if (!page.ok) return page
 
-    const slug = decodeURIComponent(match[1])
-    const movie = await loadMovie(env, slug, ctx)
+    const slug = decodeSlug(match[1])
+    const movie = slug && (await loadMovie(env, slug))
     if (!movie) return page
 
     const title = `${movie.title} – Spielzeiten in München | bookmyfilm`
@@ -66,7 +66,17 @@ export default {
   },
 }
 
-async function loadMovie(env, slug, ctx) {
+// A broken link such as /movie/%ff can't be decoded. Return null so the
+// normal page is sent instead of an error.
+function decodeSlug(value) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return null
+  }
+}
+
+async function loadMovie(env, slug) {
   const apiBase = (env.API_BASE_URL || 'https://bookmyfilm.onrender.com/api').replace(/\/$/, '')
   const apiUrl = `${apiBase}/movies/${encodeURIComponent(slug)}?city=${encodeURIComponent(CITY)}`
   try {
