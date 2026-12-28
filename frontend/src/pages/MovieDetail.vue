@@ -218,20 +218,31 @@ function headingForDate(dateStr) {
         </span>
       </h3>
 
-      <div
+      <details
         v-for="(shows, theater) in day.theaters"
         :key="theater"
-        class="mb-6"
+        class="group mb-4 rounded-xl border"
+        :class="isDarkMode ? 'border-slate-700 bg-slate-900/70' : 'border-slate-200 bg-slate-50'"
       >
-        <h4
-          class="text-base font-semibold mb-2"
-          :class="isDarkMode ? 'text-slate-300' : 'text-slate-700'"
+        <summary
+          class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 [&::-webkit-details-marker]:hidden"
+          :class="isDarkMode ? 'text-amber-300' : 'text-amber-800'"
           @click="track('select_theater', { movie_title: movie.title, theater_name: theater })"
         >
-          {{ theater }}
-        </h4>
+          <span class="border-l-4 border-current pl-3 text-base font-bold">{{ theater }}</span>
+          <svg
+            class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="m5 7.5 5 5 5-5" />
+          </svg>
+        </summary>
 
-        <div class="flex flex-wrap gap-3">
+        <div class="flex flex-wrap gap-3 px-4 pb-4">
           <a
             v-for="show in shows"
             :key="show.start_time + show.screen + show.booking_url"
@@ -269,7 +280,7 @@ function headingForDate(dateStr) {
             </div>
           </a>
         </div>
-      </div>
+      </details>
     </div>
   </div>
 </template>
